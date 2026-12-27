@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#7fb2ff"/>
+      <stop offset="100%" stop-color="#1f4e9c"/>
+    </radialGradient>
+  </defs>
+  <!-- outer torus body -->
+  <ellipse cx="32" cy="34" rx="26" ry="18" fill="none" stroke="url(#g)" stroke-width="9"/>
+  <!-- hint of the twisted 3-lobed cross-section on the near side -->
+  <path d="M20 34 q6 -11 12 0 q6 11 12 0"
+        fill="none" stroke="#0d2a55" stroke-width="3" stroke-linecap="round"/>
+  <!-- central hole highlight -->
+  <ellipse cx="32" cy="34" rx="11" ry="6" fill="#ffffff" opacity="0.15"/>
+</svg>
