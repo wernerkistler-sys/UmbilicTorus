@@ -7,7 +7,7 @@
     torus knot; the umbilic torus is a special case. All parameters
     (cross-section size, cusp count, roundness, twist count, knot path,
     resolution) stay editable in the Property panel and recompute on the
-    fly. Output as a mesh or a B-spline surface.
+    fly. Output as a mesh.
   </description>
   <version>1.0.0</version>
   <date>2026-12-17</date>

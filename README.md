@@ -18,7 +18,6 @@ the shape recomputes on every edit — like a built-in primitive.
 | `AspectRatio` | Z scale of the knot path relative to x/y (default 1); the cross-section is not scaled. No effect when `Q=0` |
 | `P`, `Q` | Torus-knot integers; `P` must be at least 1, `Q` may be 0 or negative |
 | `USamples`, `VSamples` | Mesh resolution |
-| `Make` | `Mesh` or `Surface` (B-spline) |
 
 The path uses the parameterization
 `((R + a(cos(Q*t)-1))cos(P*t), (R + a(cos(Q*t)-1))sin(P*t), h a sin(Q*t))`,
@@ -54,8 +53,8 @@ FreeCAD.
 ## Usage
 Switch to the **Parametric Torus** workbench and click the **Hypotrochoid Torus**
 toolbar button (or use the *Parametric Torus* menu). Edit the new object's
-properties to reshape it. Convert a `Mesh` result further with the Mesh
-workbench, or a `Surface` result with Part/Mesh as needed.
+properties to reshape it. The result is a mesh; process it further with the Mesh
+workbench as needed.
 
 Because the addon lives under `Mod`, FreeCAD trusts its module during secure
 document restore, so saved documents reopen with the object fully live, and

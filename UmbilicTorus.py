@@ -22,7 +22,6 @@ The torus-knot integers are P and Q; P=1, Q=0 reproduces the original circle.
 """
 
 import FreeCAD as App
-import Part
 from math import sin, cos, pi
 
 try:
@@ -33,7 +32,7 @@ except ImportError:
 
 
 class UmbilicTorus:
-    """Proxy attached to a Mesh::FeaturePython / Part::FeaturePython."""
+    """Proxy attached to a Mesh::FeaturePython."""
 
     def __init__(self, obj):
         # FreeCAD sorts the Property editor alphabetically, both the groups
@@ -85,12 +84,6 @@ class UmbilicTorus:
                         "Resolution", "intervals around the torus")
         obj.USamples = (120, 6, 100000, 1)
         obj.VSamples = (120, 6, 100000, 1)
-
-        # --- output kind --------------------------------------------
-        obj.addProperty("App::PropertyEnumeration", "Make", "Output",
-                        "geometry type to build")
-        obj.Make = ["Mesh", "Surface"]
-        obj.Make = "Mesh"
 
         obj.Proxy = self
 
@@ -163,7 +156,7 @@ class UmbilicTorus:
     # --------------------------------------------------------------
     def execute(self, obj):
         """Called by FreeCAD on every recompute (i.e. on every edit)."""
-        # Assigning obj.Shape / obj.Mesh below overwrites the geometry with
+        # Assigning obj.Mesh below overwrites the geometry with
         # a freshly built one whose internal placement is identity, and that
         # identity propagates into obj.Placement -- wiping any manual move.
         # So remember the current placement and restore it afterwards, which
@@ -182,25 +175,12 @@ class UmbilicTorus:
                 "Pick a USamples that is a multiple of %d.\n"
                 % (int(obj.Twists), len(us), c, c))
 
-        if obj.Make == "Surface":
-            obj.Shape = self._build_surface(obj, grid)
-        else:
-            if not _HAS_MESH:
-                raise RuntimeError("Mesh module not available")
-            obj.Mesh = self._build_mesh(obj, grid)
+        if not _HAS_MESH:
+            raise RuntimeError("Mesh module not available")
+        obj.Mesh = self._build_mesh(obj, grid)
 
         # restore the placement the geometry assignment just clobbered
         obj.Placement = placement
-
-    def _build_surface(self, obj, grid):
-        bs = Part.BSplineSurface()
-        bs.interpolate(grid)
-        if self._U_PERIODIC:
-            try:
-                bs.setUPeriodic()
-            except Exception:
-                pass
-        return bs.toShape()
 
     def _build_mesh(self, obj, grid):
         nu, nv = len(grid), len(grid[0])
@@ -251,16 +231,11 @@ class ViewProvider:
     __setstate__ = loads
 
 
-def make_umbilic_torus(doc=None, name="UmbilicTorus", kind="Mesh"):
+def make_umbilic_torus(doc=None, name="UmbilicTorus"):
     """Create a new hypotrochoid torus/knot object and return it."""
     doc = doc or App.ActiveDocument or App.newDocument("Parametric")
-    # Mesh output needs a Mesh::FeaturePython host; Surface needs Part.
-    if kind == "Surface":
-        obj = doc.addObject("Part::FeaturePython", name)
-    else:
-        obj = doc.addObject("Mesh::FeaturePython", name)
+    obj = doc.addObject("Mesh::FeaturePython", name)
     UmbilicTorus(obj)
-    obj.Make = kind
     if App.GuiUp and obj.ViewObject is not None:
         ViewProvider(obj.ViewObject)
     doc.recompute()

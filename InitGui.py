@@ -39,7 +39,7 @@ def _register():
             return True
 
         def Activated(self):
-            UmbilicTorus.make_umbilic_torus(kind="Mesh")
+            UmbilicTorus.make_umbilic_torus()
 
     class ParametricTorusWorkbench(Gui.Workbench):
         MenuText = "Parametric Torus"
