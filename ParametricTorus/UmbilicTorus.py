@@ -9,8 +9,9 @@ reopened -- so the scripted object survives save/reload and copy/paste.
 
 Shape definition (hypotrochoid cross-section swept + twisted along a torus knot):
     C(v) = ((R + a * (cos(Q*v) - 1)) * cos(P*v),
-        (R + a * (cos(Q*v) - 1)) * sin(P*v), a * sin(Q*v))
-where a is KnotRadius. The cross-section is placed in a normal frame along C.
+        (R + a * (cos(Q*v) - 1)) * sin(P*v), h * a * sin(Q*v))
+where a is KnotRadius and h is AspectRatio, which scales only the path in z.
+The cross-section is placed, unscaled, in a normal frame along C.
 
         hx(u) = (r/c) * [ (c-1) cos(u) + s cos((c-1) u) ]
         hz(u) = (r/c) * [ (c-1) sin(u) - s sin((c-1) u) ]
@@ -58,6 +59,11 @@ class UmbilicTorus:
         obj.addProperty("App::PropertyFloatConstraint", "KnotRadius",
                         "KnotPath",
                         "Minor radius of the torus supporting the knot path")
+        obj.addProperty("App::PropertyFloatConstraint", "AspectRatio",
+                        "KnotPath",
+                        "Z scale of the knot path relative to x/y (1 = "
+                        "unscaled); the cross-section is not scaled. "
+                        "No effect when Q = 0")
         obj.addProperty("App::PropertyIntegerConstraint", "P", "KnotPath",
                         "First torus-knot integer (P >= 1)")
         obj.addProperty("App::PropertyInteger", "Q", "KnotPath",
@@ -65,6 +71,7 @@ class UmbilicTorus:
 
         obj.R, obj.r = 8.0, 4.0
         obj.KnotRadius = (2.0, 0.0, 1000000.0, 0.1)
+        obj.AspectRatio = (1.0, 0.0, 1000000.0, 0.05)
         obj.P = (1, 1, 1000000, 1)
         obj.Q = 0
         obj.Cusps = (4, 2, 100, 1)   # value, min, max, step -> c >= 2
@@ -97,6 +104,8 @@ class UmbilicTorus:
     def _grid(self, obj):
         R, r = obj.R, obj.r
         knot_radius = float(getattr(obj, "KnotRadius", 0.0))
+        # height of the path above/below the x/y plane (absent in old files)
+        knot_height = knot_radius * float(getattr(obj, "AspectRatio", 1.0))
         knot_p = max(1, int(getattr(obj, "P", 1)))
         knot_q = int(getattr(obj, "Q", 0))
         c = max(2, int(obj.Cusps))
@@ -127,11 +136,11 @@ class UmbilicTorus:
                 radial_rate = -knot_radius * knot_q * sin(theta)
                 center = App.Vector(radial * cos(phi),
                                     radial * sin(phi),
-                                    knot_radius * sin(theta))
+                                    knot_height * sin(theta))
                 tangent = App.Vector(
                     radial_rate * cos(phi) - radial * knot_p * sin(phi),
                     radial_rate * sin(phi) + radial * knot_p * cos(phi),
-                    knot_radius * knot_q * cos(theta))
+                    knot_height * knot_q * cos(theta))
                 tangent.normalize()
 
                 # Project the outward cylindrical radial direction into the

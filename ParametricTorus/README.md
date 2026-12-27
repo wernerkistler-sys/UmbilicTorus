@@ -15,15 +15,16 @@ the shape recomputes on every edit — like a built-in primitive.
 | `Twists` (n) | Number of twists along the torus |
 | `R` | Radius of the circular path when `Q=0` (outer radius of the knot path otherwise) |
 | `KnotRadius` | Minor radius of the torus supporting the knot path; set to 0 for a circular path |
+| `AspectRatio` | Z scale of the knot path relative to x/y (default 1); the cross-section is not scaled. No effect when `Q=0` |
 | `P`, `Q` | Torus-knot integers; `P` must be at least 1, `Q` may be 0 or negative |
 | `USamples`, `VSamples` | Mesh resolution |
 | `Make` | `Mesh` or `Surface` (B-spline) |
 
 The path uses the parameterization
-`((R + a(cos(Q*t)-1))cos(P*t), (R + a(cos(Q*t)-1))sin(P*t), a sin(Q*t))`,
-where `a=KnotRadius` and `t` runs from 0 to 2π. Thus `P=1, Q=0` reproduces the
+`((R + a(cos(Q*t)-1))cos(P*t), (R + a(cos(Q*t)-1))sin(P*t), h a sin(Q*t))`,
+where `a=KnotRadius`, `h=AspectRatio` and `t` runs from 0 to 2π. Thus `P=1, Q=0` reproduces the
 original circular path exactly; for `Q≠0`, the equivalent supporting torus has
-major radius `R-a` and minor radius `a`. A single torus knot normally uses
+major radius `R-a` and minor radius `a`, stretched by `h` along z. A single torus knot normally uses
 coprime `P,Q`; non-coprime values trace the same path multiple times. For a
 standard ring torus, keep `KnotRadius < R/2`.
 
