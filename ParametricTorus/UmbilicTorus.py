@@ -1,22 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-UmbilicTorus.py -- the parametric umbilic-torus scripted object.
+UmbilicTorus.py -- the parametric hypotrochoid torus/knot scripted object.
 
 Part of the ParametricTorus workbench addon. Because this module lives in
 an installed addon under the FreeCAD Mod directory, FreeCAD trusts it and
 re-imports the class by name ("UmbilicTorus") when a saved document is
 reopened -- so the scripted object survives save/reload and copy/paste.
 
-Shape definition (hypotrochoid cross-section swept + twisted):
-        x = ( p(u, v) + R ) * cos(v)
-        y = ( p(u, v) + R ) * sin(v)
-        z =   w(u, v)
-with
-        hx(u) = (r/c) * [ (c-1) cos(u) + q cos((c-1) u) ]
-        hz(u) = (r/c) * [ (c-1) sin(u) - q sin((c-1) u) ]
+Shape definition (hypotrochoid cross-section swept + twisted along a torus knot):
+    C(v) = ((R + a * (cos(Q*v) - 1)) * cos(P*v),
+        (R + a * (cos(Q*v) - 1)) * sin(P*v), a * sin(Q*v))
+where a is KnotRadius. The cross-section is placed in a normal frame along C.
+
+        hx(u) = (r/c) * [ (c-1) cos(u) + s cos((c-1) u) ]
+        hz(u) = (r/c) * [ (c-1) sin(u) - s sin((c-1) u) ]
         p(u,v) = hx(u) cos(n v/c) - hz(u) sin(n v/c)
         w(u,v) = hx(u) sin(n v/c) + hz(u) cos(n v/c)
-Roundness q: 1 = sharp cusps, 0 = circle, 0<q<1 = rounded (default 0.8).
+Roundness: 1 = sharp cusps, 0 = circle, 0<Roundness<1 = rounded (default 0.8).
+The torus-knot integers are P and Q; P=1, Q=0 reproduces the original circle.
 """
 
 import FreeCAD as App
@@ -34,20 +35,38 @@ class UmbilicTorus:
     """Proxy attached to a Mesh::FeaturePython / Part::FeaturePython."""
 
     def __init__(self, obj):
-        # --- the parameters that define the torus -------------------
-        obj.addProperty("App::PropertyFloat", "R", "Parameters",
-                        "Large (torus) radius")
-        obj.addProperty("App::PropertyFloat", "r", "Parameters",
+        # FreeCAD sorts the Property editor alphabetically, both the groups
+        # and the properties within each group, regardless of the order of
+        # the addProperty calls. The group names are therefore what puts
+        # the cross-section parameters ahead of the knot parameters.
+
+        # --- cross-section parameters -------------------------------
+        obj.addProperty("App::PropertyFloat", "r", "CrossSection",
                         "Cross-section size (hypocycloid large radius)")
         obj.addProperty("App::PropertyIntegerConstraint", "Cusps",
-                        "Parameters", "Number of cusps (c)")
-        obj.addProperty("App::PropertyInteger", "Twists", "Parameters",
-                        "Number of twists along the torus (n)")
+                        "CrossSection", "Number of cusps (c)")
         obj.addProperty("App::PropertyFloatConstraint", "Roundness",
-                        "Parameters",
-                        "Cross-section roundness q: 1 = sharp cusps, "
+                        "CrossSection",
+                        "Cross-section roundness s: 1 = sharp cusps, "
                         "0 = circle, in between = rounded cusps")
+        obj.addProperty("App::PropertyInteger", "Twists", "CrossSection",
+                        "Number of twists along the torus (n)")
+
+        # --- knot path parameters -----------------------------------
+        obj.addProperty("App::PropertyFloat", "R", "KnotPath",
+                        "Circular path radius / outer radius of knot path")
+        obj.addProperty("App::PropertyFloatConstraint", "KnotRadius",
+                        "KnotPath",
+                        "Minor radius of the torus supporting the knot path")
+        obj.addProperty("App::PropertyIntegerConstraint", "P", "KnotPath",
+                        "First torus-knot integer (P >= 1)")
+        obj.addProperty("App::PropertyInteger", "Q", "KnotPath",
+                        "Second torus-knot integer (Q may be 0 or negative)")
+
         obj.R, obj.r = 8.0, 4.0
+        obj.KnotRadius = (2.0, 0.0, 1000000.0, 0.1)
+        obj.P = (1, 1, 1000000, 1)
+        obj.Q = 0
         obj.Cusps = (4, 2, 100, 1)   # value, min, max, step -> c >= 2
         obj.Twists = 1
         obj.Roundness = (0.8, 0.0, 1.0, 0.05)   # value, min, max, step
@@ -77,17 +96,20 @@ class UmbilicTorus:
     # --------------------------------------------------------------
     def _grid(self, obj):
         R, r = obj.R, obj.r
+        knot_radius = float(getattr(obj, "KnotRadius", 0.0))
+        knot_p = max(1, int(getattr(obj, "P", 1)))
+        knot_q = int(getattr(obj, "Q", 0))
         c = max(2, int(obj.Cusps))
         n = int(obj.Twists)
-        q = float(obj.Roundness)
+        roundness = float(obj.Roundness)
         nu = max(6, int(obj.USamples))
         nv = max(6, int(obj.VSamples))
 
         def hx(u):
-            return (r / c) * ((c - 1) * cos(u) + q * cos((c - 1) * u))
+            return (r / c) * ((c - 1) * cos(u) + roundness * cos((c - 1) * u))
 
         def hz(u):
-            return (r / c) * ((c - 1) * sin(u) - q * sin((c - 1) * u))
+            return (r / c) * ((c - 1) * sin(u) - roundness * sin((c - 1) * u))
 
         # u: 0..2pi, drop duplicated endpoint (periodic)
         us = [2 * pi * i / nu for i in range(nu)]
@@ -99,12 +121,33 @@ class UmbilicTorus:
             hxu, hzu = hx(u), hz(u)
             row = []
             for v in vs:
+                phi = knot_p * v
+                theta = knot_q * v
+                radial = R + knot_radius * (cos(theta) - 1.0)
+                radial_rate = -knot_radius * knot_q * sin(theta)
+                center = App.Vector(radial * cos(phi),
+                                    radial * sin(phi),
+                                    knot_radius * sin(theta))
+                tangent = App.Vector(
+                    radial_rate * cos(phi) - radial * knot_p * sin(phi),
+                    radial_rate * sin(phi) + radial * knot_p * cos(phi),
+                    knot_radius * knot_q * cos(theta))
+                tangent.normalize()
+
+                # Project the outward cylindrical radial direction into the
+                # plane normal to the path. This agrees with the old radial/
+                # vertical frame exactly for the (P, Q) = (1, 0) circle.
+                radial_axis = App.Vector(cos(phi), sin(phi), 0.0)
+                normal = radial_axis - tangent * radial_axis.dot(tangent)
+                normal.normalize()
+                binormal = normal.cross(tangent)
+                binormal.normalize()
+
                 ph = n * v / c
-                p = hxu * cos(ph) - hzu * sin(ph)
-                w = hxu * sin(ph) + hzu * cos(ph)   # z; NOT 'q' (roundness)
-                row.append(App.Vector((p + R) * cos(v),
-                                      (p + R) * sin(v),
-                                      w))
+                profile_normal = hxu * cos(ph) - hzu * sin(ph)
+                profile_binormal = hxu * sin(ph) + hzu * cos(ph)
+                row.append(center + normal * profile_normal
+                           + binormal * profile_binormal)
             grid.append(row)
         return grid, us, vs
 
@@ -200,7 +243,7 @@ class ViewProvider:
 
 
 def make_umbilic_torus(doc=None, name="UmbilicTorus", kind="Mesh"):
-    """Create a new umbilic-torus object and return it."""
+    """Create a new hypotrochoid torus/knot object and return it."""
     doc = doc or App.ActiveDocument or App.newDocument("Parametric")
     # Mesh output needs a Mesh::FeaturePython host; Surface needs Part.
     if kind == "Surface":

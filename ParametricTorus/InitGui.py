@@ -2,8 +2,8 @@
 """
 InitGui.py -- ParametricTorus addon, GUI startup.
 
-Registers a small workbench carrying one command, "Umbilic Torus", which
-creates a parametric umbilic-torus scripted object.
+Registers a small workbench carrying one command that creates a parametric
+hypotrochoid torus or torus-knot scripted object.
 
 IMPLEMENTATION NOTE -- why everything is wrapped in _register():
 FreeCAD executes this file with *separate* globals and locals namespaces,
@@ -28,12 +28,12 @@ def _register():
                         "Resources", "icons", "UmbilicTorus.svg")
 
     class CreateUmbilicTorusCommand:
-        """GUI command: create a new umbilic torus."""
+        """GUI command: create a new hypotrochoid torus/knot."""
 
         def GetResources(self):
             return {"Pixmap": icon,
-                    "MenuText": "Umbilic Torus",
-                    "ToolTip": "Create a parametric umbilic torus"}
+                    "MenuText": "Hypotrochoid Torus",
+                    "ToolTip": "Create a parametric torus or torus knot"}
 
         def IsActive(self):
             return True
@@ -43,7 +43,7 @@ def _register():
 
     class ParametricTorusWorkbench(Gui.Workbench):
         MenuText = "Parametric Torus"
-        ToolTip = "Create parametric umbilic tori"
+        ToolTip = "Create parametric hypotrochoid tori and torus knots"
         Icon = icon
 
         def Initialize(self):
